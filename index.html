@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DJEBS RH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+/* Barre latérale fixe + zone de travail. Palette : encre bleue, bleu-vert fil. */
+:root{
+  --bg:#f3f5f6; --surface:#ffffff; --ink:#14232e; --muted:#5b6b76; --line:#dbe2e6;
+  --accent:#0b6e78; --accent-ink:#ffffff; --accent-soft:#dcefef;
+  --good:#2f7d4f; --good-soft:#dff0e6; --warn:#a86a0c; --warn-soft:#f8ebd0; --bad:#b3372f; --bad-soft:#f7dcd9;
+  --font-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --font-body:'Source Sans 3','Segoe UI',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0f1a22; --surface:#16252f; --ink:#e6edf1; --muted:#93a4af; --line:#2a3c48;
+    --accent:#3fb4bf; --accent-ink:#06242a; --accent-soft:#17383f;
+    --good:#58c283; --good-soft:#173626; --warn:#e3a649; --warn-soft:#3b2d12; --bad:#ef7f76; --bad-soft:#3e1e1b;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.45}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+#login{min-height:100%;display:grid;place-items:center;padding:20px}
+.login-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:28px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:14px}
+.brand{font-family:var(--font-display);font-weight:700;font-size:1.35rem}
+.brand small{display:block;font-family:var(--font-body);font-weight:500;font-size:.85rem;color:var(--muted)}
+#app{display:grid;grid-template-columns:230px 1fr;min-height:100%}
+nav.side{background:#14232e;color:#e8eef1;padding:18px 12px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;align-self:start}
+nav.side .brand{padding:4px 10px 14px;color:#fff}
+nav.side .brand small{color:#9fb2bd}
+nav.side button.nav{background:none;border:0;color:#cdd9df;text-align:left;padding:10px 12px;border-radius:8px;cursor:pointer;font-weight:500}
+nav.side button.nav:hover{background:rgba(255,255,255,.08)}
+nav.side button.nav[aria-current="page"]{background:#0b6e78;color:#fff}
+nav.side .who{margin-top:auto;padding:10px;font-size:.85rem;color:#9fb2bd;border-top:1px solid rgba(255,255,255,.14)}
+nav.side .who button{margin-top:8px;width:100%;background:transparent;border:1px solid rgba(255,255,255,.3);color:#e8eef1}
+main{padding:24px;min-width:0}
+.page-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.page-head h1{font-size:1.6rem}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--bad)}
+.btn.sm{padding:4px 10px;font-size:.88rem}
+input[type=text],input[type=number],input[type=date],input[type=month],input[type=password],input[type=email],input[type=tel],input[type=time],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+label{display:flex;flex-direction:column;gap:4px;font-size:.9rem;color:var(--muted);font-weight:500}
+.tools input,.tools select{width:auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tile .k{font-size:.85rem;color:var(--muted)}
+.tile .v{font-family:var(--font-display);font-size:1.7rem;font-weight:700;margin-top:2px}
+.tile.alert{border-left:5px solid var(--warn)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:18px}
+.panel h2{font-size:1.1rem;margin-bottom:10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+td input[type=number]{width:96px;padding:5px 8px;text-align:right}
+tfoot td{font-weight:700;background:var(--bg)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.82rem;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.mute{background:var(--bg);color:var(--muted)}
+.tabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}
+.tabs button{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.note{background:var(--warn-soft);border-left:5px solid var(--warn);padding:10px 14px;border-radius:8px;font-size:.92rem;margin-bottom:16px}
+.info{background:var(--accent-soft);border-left:5px solid var(--accent);padding:10px 14px;border-radius:8px;font-size:.92rem;margin-bottom:16px}
+.muted{color:var(--muted)}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;word-break:break-all}
+.cell{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:5px;font-size:.78rem;font-weight:700}
+.cell.P{background:var(--good-soft);color:var(--good)}.cell.R{background:var(--warn-soft);color:var(--warn)}
+.cell.A{background:var(--bad-soft);color:var(--bad)}.cell.J{background:var(--accent-soft);color:var(--accent)}
+.cell.C,.cell.Pm{background:var(--accent-soft);color:var(--accent)}.cell.W{color:var(--line)}.cell.Q{background:var(--bg);color:var(--muted)}
+#matrix td,#matrix th{padding:6px 4px;text-align:center}
+#matrix td:first-child,#matrix th:first-child{text-align:left;padding-left:12px;position:sticky;left:0;background:var(--surface)}
+#overlay{position:fixed;inset:0;background:rgba(10,20,28,.55);display:grid;place-items:center;padding:16px;z-index:10;overflow:auto}
+.modal{background:var(--surface);border-radius:14px;padding:22px;width:100%;max-width:600px;max-height:92vh;overflow:auto}
+.modal h2{margin-bottom:14px}
+.form{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.form .full{grid-column:1/-1}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#14232e;color:#fff;padding:10px 18px;border-radius:999px;z-index:20;font-weight:600;max-width:90vw}
+.slip table td{white-space:normal}
+@media (max-width:820px){
+  #app{grid-template-columns:1fr}
+  nav.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px}
+  nav.side .brand{width:100%;padding:0 4px 6px}
+  nav.side .who{margin:0;border:0;padding:4px 8px;width:100%;display:flex;gap:10px;align-items:center}
+  nav.side .who button{margin:0;width:auto}
+  main{padding:16px}
+  .form{grid-template-columns:1fr}
+}
+@media print{
+  nav.side,.tools,.noprint,#toast{display:none!important}
+  #app{display:block}main{padding:0}body{background:#fff;color:#000}
+  #overlay{position:static;background:none;display:block;padding:0}
+  .modal{max-width:none;max-height:none;overflow:visible;padding:0}
+  body.print-slip #app{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <form class="login-card" id="loginForm">
+    <div class="brand">DJEBS RH<small>EURL Djebs Confection · Gestion du personnel</small></div>
+    <label for="lg-nom" id="lg-nom-wrap" class="hidden">Nom complet<input type="text" id="lg-nom" autocomplete="name"></label>
+    <label for="lg-email">Adresse e-mail<input type="email" id="lg-email" autocomplete="username" required></label>
+    <label for="lg-pw">Mot de passe<input type="password" id="lg-pw" autocomplete="current-password" minlength="6" required></label>
+    <div id="lg-err" class="muted" role="alert"></div>
+    <button class="btn primary" type="submit" id="lg-go">Se connecter</button>
+    <button class="btn" type="button" id="lg-switch">Créer un compte</button>
+  </form>
+</section>
+
+<section id="pending" class="hidden" style="min-height:100%;display:grid;place-items:center;padding:20px">
+  <div class="login-card"><div class="brand">DJEBS RH</div>
+    <p>Votre compte est créé. L'administrateur doit maintenant vous donner un accès avant que vous puissiez utiliser l'application.</p>
+    <button class="btn" id="pendingOut">Se déconnecter</button></div>
+</section>
+
+<div id="app" class="hidden">
+  <nav class="side" aria-label="Navigation principale">
+    <div class="brand">DJEBS RH<small>Djebs Confection</small></div>
+    <div id="navbtns" style="display:contents"></div>
+    <div class="who"><span id="whoami"></span><button class="btn sm" id="logout">Se déconnecter</button></div>
+  </nav>
+  <main id="view"></main>
+</div>
+<div id="overlay" class="hidden"></div>
+<div id="toast" class="hidden" role="status"></div>
+
+<script>
+const SUPABASE_URL='https://dmpzpcvlscrlefedfung.supabase.co';
+const SUPABASE_KEY='sb_publishable_BWzmJ3PduuaFKVADp3khIA_a5pnjo5r';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+/* ---------- Utilitaires ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const todayIso=()=>iso(new Date());
+const fmtDate=s=>{if(!s)return'';const [y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+const hm=t=>t?t.slice(0,5):'';
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const fmtMonth=k=>{const [y,m]=k.split('-');return MOIS[+m-1]+' '+y};
+const money=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(Math.round(n||0))+' DA';
+const isWork=d=>{const g=d.getDay();return g!==5&&g!==6}; // week-end : vendredi, samedi
+function workdays(a,b){let n=0;for(let d=parse(a);d<=parse(b);d.setDate(d.getDate()+1))if(isWork(d))n++;return n}
+function monthDays(k){const [y,m]=k.split('-').map(Number);const out=[];for(let d=new Date(y,m-1,1);d.getMonth()===m-1;d.setDate(d.getDate()+1))out.push(iso(d));return out}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),2800)}
+async function run(p){const r=await p;if(r.error){toast('Erreur : '+r.error.message);throw r.error}return r.data}
+async function all(make){let out=[],from=0;for(;;){const r=await make().range(from,from+999);if(r.error){toast('Erreur : '+r.error.message);throw r.error}out=out.concat(r.data);if(r.data.length<1000)break;from+=1000}return out}
+function download(name,text,type='text/plain'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+
+const ST={present:['Présent','good','P'],retard:['Retard','warn','R'],abs_justifiee:['Absence justifiée','','J'],abs_injustifiee:['Absence injustifiée','bad','A'],conge:['Congé','','C'],permission:['Permission','','Pm']};
+const CONTRATS=['CDI','CDD'];
+const LTYPES={annuel:'Congé annuel',maladie:'Congé maladie',sans_solde:'Congé sans solde',maternite:'Congé maternité',permission:'Permission',autre:'Autre'};
+const LSTAT={attente:['En attente','warn'],valide:['Validé','good'],refuse:['Refusé','bad']};
+const DTYPES={avertissement:'Avertissement',blame:'Blâme',mise_a_pied:'Mise à pied',retenue:'Retenue sur salaire',autre:'Autre sanction'};
+const ROLES={admin:'Administrateur',rh:'Responsable RH',responsable:'Responsable de service',attente:'En attente'};
+
+/* ---------- État ---------- */
+let S={profil:null,params:null,services:[],emps:[],rem:{},conges:[],disc:[],appareils:[],pres:[],saisies:[],mois:todayIso().slice(0,7),jour:todayIso()};
+let view='dashboard',tab={},ficheId=null;
+const staff=()=>S.profil&&['admin','rh'].includes(S.profil.role);
+const admin=()=>S.profil&&S.profil.role==='admin';
+const empById=id=>S.emps.find(e=>e.id===id);
+const svcName=id=>(S.services.find(s=>s.id===id)||{}).nom||'—';
+const fullName=e=>e?e.prenom+' '+e.nom:'(supprimé)';
+const actifs=()=>S.emps.filter(e=>e.actif);
+const presMap=()=>{const m={};S.pres.forEach(p=>m[p.employe_id+'|'+p.jour]=p);return m};
+function onLeave(id,d){return S.conges.some(l=>l.employe_id===id&&l.statut==='valide'&&l.type!=='permission'&&l.debut<=d&&d<=l.fin)}
+
+async function loadAll(){
+  const [services,emps,conges,disc]=await Promise.all([
+    all(()=>sb.from('rh_services').select('*').order('nom')),
+    all(()=>sb.from('rh_employes').select('*').order('nom')),
+    all(()=>sb.from('rh_conges').select('*').order('debut',{ascending:false})),
+    all(()=>sb.from('rh_discipline').select('*').order('jour',{ascending:false}))]);
+  S.services=services;S.emps=emps;S.conges=conges;S.disc=disc;
+  S.params=await run(sb.from('rh_params').select('*').eq('id',1).single());
+  if(staff()){
+    const [rem,app]=await Promise.all([all(()=>sb.from('rh_remunerations').select('*')),all(()=>sb.from('rh_appareils').select('*').order('nom'))]);
+    S.rem={};rem.forEach(r=>S.rem[r.employe_id]=r);S.appareils=app;
+  }
+  await loadMonth();
+}
+async function loadMonth(){
+  const days=monthDays(S.mois);
+  S.pres=await all(()=>sb.from('rh_presences').select('*').gte('jour',days[0]).lte('jour',days[days.length-1]));
+  S.saisies=staff()?await all(()=>sb.from('rh_paie_saisies').select('*').eq('mois',S.mois)):[];
+}
+async function setMois(m){if(m&&m!==S.mois){S.mois=m;await loadMonth()}}
+
+/* ---------- Connexion ---------- */
+let signup=false;
+$('#lg-switch').onclick=()=>{signup=!signup;$('#lg-nom-wrap').classList.toggle('hidden',!signup);$('#lg-go').textContent=signup?'Créer le compte':'Se connecter';$('#lg-switch').textContent=signup?'J\'ai déjà un compte':'Créer un compte';$('#lg-err').textContent=''};
+$('#loginForm').addEventListener('submit',async ev=>{
+  ev.preventDefault();const email=$('#lg-email').value.trim(),password=$('#lg-pw').value;$('#lg-err').textContent='';
+  const r=signup?await sb.auth.signUp({email,password,options:{data:{nom:$('#lg-nom').value.trim()}}}):await sb.auth.signInWithPassword({email,password});
+  if(r.error){$('#lg-err').textContent=r.error.message==='Invalid login credentials'?'E-mail ou mot de passe incorrect.':r.error.message;return}
+  if(signup&&!r.data.session){$('#lg-err').textContent='Compte créé. Confirmez votre adresse e-mail grâce au message reçu, puis connectez-vous.';return}
+  start();
+});
+async function out(){await sb.auth.signOut();location.reload()}
+$('#logout').onclick=out;$('#pendingOut').onclick=out;
+
+async function start(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){$('#login').classList.remove('hidden');return}
+  const {data:p}=await sb.from('rh_profils').select('*').eq('user_id',session.user.id).maybeSingle();
+  $('#login').classList.add('hidden');
+  if(!p||p.role==='attente'){$('#pending').classList.remove('hidden');return}
+  S.profil=p;$('#pending').classList.add('hidden');$('#app').classList.remove('hidden');
+  await loadAll();buildNav();render();
+}
+const NAV=[['dashboard','Tableau de bord',0],['employes','Employés',0],['pointage','Présence et pointage',0],['conges','Congés',0],['salaires','Salaires',1],['discipline','Discipline',0],['services','Services',0],['parametres','Paramètres',2]];
+function buildNav(){
+  $('#navbtns').innerHTML=NAV.filter(n=>n[2]===0||(n[2]===1&&staff())||(n[2]===2&&admin())).map(n=>`<button class="nav" data-v="${n[0]}">${n[1]}</button>`).join('');
+  $('#whoami').textContent=(S.profil.nom||S.profil.email)+' · '+ROLES[S.profil.role]+(S.profil.service_id?' ('+svcName(S.profil.service_id)+')':'');
+}
+$('#navbtns').addEventListener('click',async e=>{const b=e.target.closest('button[data-v]');if(b){view=b.dataset.v;await go()}});
+async function go(){
+  if(view==='dashboard'||view==='salaires'){/* mois courant pour le tableau de bord */ if(view==='dashboard')await setMois(todayIso().slice(0,7))}
+  render();
+}
+
+/* ---------- Fenêtres et formulaires ---------- */
+function openModal(html){const o=$('#overlay');o.innerHTML=`<div class="modal" role="dialog" aria-modal="true">${html}</div>`;o.classList.remove('hidden')}
+function closeModal(){$('#overlay').classList.add('hidden');$('#overlay').innerHTML=''}
+$('#overlay').addEventListener('mousedown',e=>{if(e.target.id==='overlay')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#overlay').classList.contains('hidden'))closeModal()});
+function fld(f){
+  const id='ff-'+f.n,v=f.v??'',cls=f.full?' class="full"':'';
+  let inp;
+  if(f.t==='select')inp=`<select id="${id}" name="${f.n}" ${f.req?'required':''}>${f.o.map(([k,l])=>`<option value="${esc(k)}" ${String(k)===String(v)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  else if(f.t==='textarea')inp=`<textarea id="${id}" name="${f.n}" rows="3">${esc(v)}</textarea>`;
+  else inp=`<input id="${id}" name="${f.n}" type="${f.t||'text'}" value="${esc(v)}" ${f.req?'required':''} ${f.step?`step="${f.step}"`:''} ${f.min!=null?`min="${f.min}"`:''}>`;
+  return `<label for="${id}"${cls}>${esc(f.l)}${inp}</label>`;
+}
+function formModal(title,fields,onSubmit,extra=''){
+  openModal(`<h2>${esc(title)}</h2><form id="mf" class="form">${fields.map(fld).join('')}<div class="actions full">${extra}<button type="button" class="btn" id="mcancel">Annuler</button><button class="btn primary" type="submit">Enregistrer</button></div></form>`);
+  $('#mcancel').onclick=closeModal;
+  $('#mf').onsubmit=async ev=>{ev.preventDefault();const f=Object.fromEntries(new FormData(ev.target));try{await onSubmit(f)}catch(e){}};
+}
+const head=(t,tools='')=>`<div class="page-head"><h1>${t}</h1><div class="tools">${tools}</div></div>`;
+const nullify=o=>{for(const k in o)if(o[k]==='')o[k]=null;return o};
+const svcOpts=(withAll)=>(withAll?[['','Tous les services']]:[['','— Aucun —']]).concat(S.services.map(s=>[s.id,s.nom]));
+const empOpts=()=>actifs().map(e=>[e.id,fullName(e)+' ('+svcName(e.service_id)+')']);
+
+function render(){
+  document.querySelectorAll('#navbtns button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===(view==='fiche'?'employes':view)?'page':'false'));
+  const v=$('#view');
+  ({dashboard:rDashboard,employes:rEmployes,fiche:rFiche,pointage:rPointage,conges:rConges,salaires:rSalaires,discipline:rDiscipline,services:rServices,parametres:rParametres})[view](v);
+}
+
+/* ---------- Calculs de paie ---------- */
+function calcPaie(e,mois=S.mois){
+  const P=S.params,r=S.rem[e.id]||{},sa=S.saisies.find(x=>x.employe_id===e.id&&x.mois===mois)||{};
+  const days=monthDays(mois),first=days[0],last=days[days.length-1];
+  const from=e.recrutement>first?e.recrutement:first,to=(e.sortie&&e.sortie<last)?e.sortie:last;
+  const f=from>to?0:workdays(from,to)/workdays(first,last);
+  const base=(+r.salaire_base||0)*f,trans=(+r.prime_transport||0)*f,panier=(+r.prime_panier||0)*f;
+  const rend=+sa.prime_rendement||0,avance=+sa.avance||0;
+  const mine=S.pres.filter(p=>p.employe_id===e.id);
+  const absInj=mine.filter(p=>p.statut==='abs_injustifiee').length;
+  const minRet=mine.reduce((a,p)=>a+(p.minutes_retard||0),0);
+  const hs=mine.reduce((a,p)=>a+(+p.heures_sup||0),0);
+  const sb_=+r.salaire_base||0,tJ=sb_/P.jours_mois,tH=tJ/P.heures_jour;
+  const retAbs=tJ*absInj,retRet=tH/60*minRet,gainHS=hs*tH*P.hs_mult;
+  const retDisc=S.disc.filter(d=>d.employe_id===e.id&&d.jour.slice(0,7)===mois).reduce((a,d)=>a+(+d.retenue_montant||0),0);
+  const brut=base+trans+panier+rend+gainHS-retAbs-retRet;
+  const cnas=Math.max(0,brut)*P.cnas_pct/100;
+  const net=brut-cnas-retDisc-avance;
+  return {base,trans,panier,rend,avance,absInj,minRet,hs,retAbs,retRet,gainHS,retDisc,brut,cnas,net};
+}
+function soldeConge(e){
+  const P=S.params,start=parse(e.recrutement),now=new Date();
+  let m=(now.getFullYear()-start.getFullYear())*12+now.getMonth()-start.getMonth()+(now.getDate()>=start.getDate()?0:-1);
+  m=Math.max(0,m);const acquis=m*P.conge_par_mois;
+  const pris=S.conges.filter(l=>l.employe_id===e.id&&l.statut==='valide'&&l.type==='annuel').reduce((a,l)=>a+Number(l.jours),0);
+  return {acquis,pris,solde:acquis-pris};
+}
+
+/* ---------- Tableau de bord ---------- */
+function rDashboard(v){
+  const t=todayIso(),emps=actifs(),pm=presMap();
+  let pres=0,abs=0,ret=0,pointes=0;
+  emps.forEach(e=>{const p=pm[e.id+'|'+t];if(!p)return;pointes++;if(p.statut==='present')pres++;if(p.statut==='retard'){pres++;ret++}if(p.statut.startsWith('abs'))abs++});
+  const attente=S.conges.filter(l=>l.statut==='attente').length;
+  const m0=S.mois,y0=m0.slice(0,4);
+  const recM=S.emps.filter(e=>e.recrutement.slice(0,7)===m0).length,depM=S.emps.filter(e=>e.sortie&&e.sortie.slice(0,7)===m0).length;
+  const recY=S.emps.filter(e=>e.recrutement.slice(0,4)===y0).length,depY=S.emps.filter(e=>e.sortie&&e.sortie.slice(0,4)===y0).length;
+  const masse=staff()?emps.reduce((a,e)=>a+calcPaie(e).brut,0):null;
+  const parSvc={};emps.forEach(e=>{const n=svcName(e.service_id);parSvc[n]=(parSvc[n]||0)+1});
+  const fin=emps.filter(e=>e.contrat==='CDD'&&e.fin_contrat).sort((a,b)=>a.fin_contrat.localeCompare(b.fin_contrat)).slice(0,6);
+  const lastAppareil=S.appareils.map(a=>a.dernier_contact).filter(Boolean).sort().pop();
+  v.innerHTML=head('Tableau de bord',`<span class="muted">${new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span>`)+`
+  <div class="tiles">
+    <div class="tile"><div class="k">Employés actifs</div><div class="v num">${emps.length}</div></div>
+    <div class="tile"><div class="k">Présents aujourd'hui</div><div class="v num">${pres}<span class="muted" style="font-size:1rem"> / ${emps.length}</span></div></div>
+    <div class="tile"><div class="k">Absents</div><div class="v num">${abs}</div></div>
+    <div class="tile"><div class="k">Retards</div><div class="v num">${ret}</div></div>
+    ${staff()?`<div class="tile"><div class="k">Masse salariale brute, ${fmtMonth(m0)}</div><div class="v num">${money(masse)}</div></div>`:''}
+    <div class="tile"><div class="k">Recrutements · départs (${fmtMonth(m0)})</div><div class="v num">${recM} · ${depM}</div></div>
+    <div class="tile"><div class="k">Recrutements · départs (${y0})</div><div class="v num">${recY} · ${depY}</div></div>
+    <div class="tile ${attente?'alert':''}"><div class="k">Demandes de congé en attente</div><div class="v num">${attente}</div></div>
+  </div>
+  ${emps.length&&pointes<emps.length&&isWork(new Date())?`<div class="note">Pointage du jour : ${pointes} employé(s) sur ${emps.length} ont un enregistrement.</div>`:''}
+  ${staff()?`<div class="info">Pointeuse : ${S.appareils.length?'dernier envoi reçu '+(lastAppareil?new Date(lastAppareil).toLocaleString('fr-FR'):'jamais'):'aucun appareil enregistré. Allez dans Présence et pointage, onglet Pointeuse.'}</div>`:''}
+  <div class="grid2">
+   <div class="panel"><h2>Effectif par service</h2>${Object.keys(parSvc).length?`<table><tbody>${Object.entries(parSvc).map(([a,n])=>`<tr><td>${esc(a)}</td><td class="r num">${n}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aucun employé</div>'}</div>
+   <div class="panel"><h2>Fins de contrat CDD</h2>${fin.length?`<table><tbody>${fin.map(e=>`<tr><td>${esc(fullName(e))}</td><td>${esc(svcName(e.service_id))}</td><td class="num">${fmtDate(e.fin_contrat)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aucune date de fin renseignée</div>'}</div>
+  </div>`;
+}
+
+/* ---------- Employés ---------- */
+function rEmployes(v){
+  v.innerHTML=head('Employés',`<input type="text" id="q" placeholder="Rechercher" aria-label="Rechercher"><select id="fs" aria-label="Filtrer par service">${svcOpts(true).map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('')}</select><select id="fa" aria-label="Statut"><option value="1">Actifs</option><option value="0">Sortis</option><option value="">Tous</option></select>${staff()?'<button class="btn primary" id="addEmp">Ajouter un employé</button>':''}`)+
+  `<div class="tablewrap"><table><thead><tr><th>Matricule</th><th>Nom</th><th>Fonction</th><th>Service</th><th>Recrutement</th><th>Contrat</th>${staff()?'<th class="r">Salaire de base</th>':''}<th>Statut</th></tr></thead><tbody id="eb"></tbody></table></div>`;
+  const draw=()=>{
+    const q=$('#q').value.toLowerCase(),fs=$('#fs').value,fa=$('#fa').value;
+    const rows=S.emps.filter(e=>(fs===''||String(e.service_id)===fs)&&(fa===''||String(e.actif?1:0)===fa)&&(fullName(e)+e.fonction+e.matricule).toLowerCase().includes(q));
+    $('#eb').innerHTML=rows.length?rows.map(e=>`<tr style="cursor:pointer" data-id="${e.id}"><td class="num">${esc(e.matricule)}</td><td><strong>${esc(fullName(e))}</strong></td><td>${esc(e.fonction)}</td><td>${esc(svcName(e.service_id))}</td><td class="num">${fmtDate(e.recrutement)}</td><td><span class="pill ${e.contrat==='CDI'?'good':'warn'}">${e.contrat}</span></td>${staff()?`<td class="r num">${money((S.rem[e.id]||{}).salaire_base)}</td>`:''}<td>${e.actif?'<span class="pill good">Actif</span>':'<span class="pill mute">Sorti</span>'}</td></tr>`).join(''):`<tr><td colspan="8" class="empty">Aucun employé</td></tr>`;
+    document.querySelectorAll('#eb tr[data-id]').forEach(tr=>tr.onclick=()=>{ficheId=tr.dataset.id;view='fiche';render()});
+  };
+  ['q','fs','fa'].forEach(i=>$('#'+i).oninput=draw);draw();
+  const a=$('#addEmp');if(a)a.onclick=()=>empForm();
+}
+function empForm(id){
+  const e=id?empById(id):{matricule:'DJ-'+pad(Math.max(0,...S.emps.map(x=>parseInt((x.matricule.match(/\d+/)||[0])[0])||0))+1).padStart(3,'0'),recrutement:todayIso(),contrat:'CDI',actif:true};
+  const r=(id&&S.rem[id])||{};
+  const F=[
+   {n:'matricule',l:'Matricule',v:e.matricule,req:1},{n:'pin_pointeuse',l:'N° sur la pointeuse (ID utilisateur)',v:e.pin_pointeuse},
+   {n:'nom',l:'Nom',v:e.nom,req:1},{n:'prenom',l:'Prénom',v:e.prenom,req:1},
+   {n:'naissance',l:'Date de naissance',t:'date',v:e.naissance},{n:'tel',l:'Téléphone',t:'tel',v:e.tel},
+   {n:'adresse',l:'Adresse',v:e.adresse,full:1},
+   {n:'recrutement',l:'Date de recrutement',t:'date',v:e.recrutement,req:1},{n:'fonction',l:'Fonction',v:e.fonction},
+   {n:'service_id',l:'Service',t:'select',o:svcOpts(false),v:e.service_id},{n:'contrat',l:'Type de contrat',t:'select',o:CONTRATS.map(c=>[c,c]),v:e.contrat},
+   {n:'fin_contrat',l:'Fin du contrat (CDD)',t:'date',v:e.fin_contrat},{n:'actif',l:'Statut',t:'select',o:[['1','Actif'],['0','Sorti']],v:e.actif?'1':'0'},
+   {n:'sortie',l:'Date de départ',t:'date',v:e.sortie},{n:'motif_sortie',l:'Motif du départ',v:e.motif_sortie},
+   {n:'salaire_base',l:'Salaire de base (DA)',t:'number',min:0,v:r.salaire_base??0},{n:'prime_transport',l:'Prime de transport (DA)',t:'number',min:0,v:r.prime_transport??0},{n:'prime_panier',l:'Prime de panier (DA)',t:'number',min:0,v:r.prime_panier??0}];
+  formModal(id?'Modifier la fiche':'Nouvel employé',F,async f=>{
+    const rem={salaire_base:+f.salaire_base||0,prime_transport:+f.prime_transport||0,prime_panier:+f.prime_panier||0};
+    ['salaire_base','prime_transport','prime_panier'].forEach(k=>delete f[k]);
+    nullify(f);f.actif=f.actif==='1';f.service_id=f.service_id?+f.service_id:null;
+    const row=id?await run(sb.from('rh_employes').update(f).eq('id',id).select().single()):await run(sb.from('rh_employes').insert(f).select().single());
+    await run(sb.from('rh_remunerations').upsert({employe_id:row.id,...rem}));
+    await loadAll();closeModal();if(id)render();else{ficheId=row.id;view='fiche';render()}toast('Fiche enregistrée');
+  },id?'<button type="button" class="btn danger" id="delEmp" style="margin-right:auto">Supprimer</button>':'');
+  const d=$('#delEmp');if(d)d.onclick=async()=>{if(d.dataset.s){await run(sb.from('rh_employes').delete().eq('id',id));await loadAll();closeModal();view='employes';render();toast('Employé supprimé')}else{d.dataset.s=1;d.textContent='Confirmer : supprime aussi présences, congés, sanctions'}};
+}
+function rFiche(v){
+  const e=empById(ficheId);if(!e){view='employes';return render()}
+  const r=S.rem[e.id]||{},sd=soldeConge(e);
+  const dis=S.disc.filter(d=>d.employe_id===e.id),cg=S.conges.filter(l=>l.employe_id===e.id);
+  const mine=S.pres.filter(p=>p.employe_id===e.id);
+  const cnt=k=>mine.filter(p=>p.statut===k).length;
+  v.innerHTML=head(esc(fullName(e)),`<button class="btn" id="back">Retour</button>${staff()?'<button class="btn primary" id="edit">Modifier</button>':''}`)+`
+  <div class="grid2">
+   <div class="panel"><h2>Identité</h2><table><tbody>
+    <tr><td class="muted">Matricule</td><td>${esc(e.matricule)}</td></tr><tr><td class="muted">N° pointeuse</td><td>${esc(e.pin_pointeuse||'—')}</td></tr>
+    <tr><td class="muted">Naissance</td><td>${fmtDate(e.naissance)||'—'}</td></tr><tr><td class="muted">Téléphone</td><td>${esc(e.tel||'—')}</td></tr>
+    <tr><td class="muted">Adresse</td><td style="white-space:normal">${esc(e.adresse||'—')}</td></tr>
+    <tr><td class="muted">Fonction</td><td>${esc(e.fonction||'—')}</td></tr><tr><td class="muted">Service</td><td>${esc(svcName(e.service_id))}</td></tr>
+    <tr><td class="muted">Recrutement</td><td>${fmtDate(e.recrutement)}</td></tr><tr><td class="muted">Contrat</td><td>${e.contrat}${e.fin_contrat?' jusqu\'au '+fmtDate(e.fin_contrat):''}</td></tr>
+    <tr><td class="muted">Statut</td><td>${e.actif?'Actif':'Sorti le '+fmtDate(e.sortie)+(e.motif_sortie?' ('+esc(e.motif_sortie)+')':'')}</td></tr>
+    ${staff()?`<tr><td class="muted">Salaire de base</td><td>${money(r.salaire_base)}</td></tr><tr><td class="muted">Primes transport / panier</td><td>${money(r.prime_transport)} / ${money(r.prime_panier)}</td></tr>`:''}
+   </tbody></table></div>
+   <div class="panel"><h2>${fmtMonth(S.mois)}</h2><table><tbody>
+    <tr><td>Présences</td><td class="r num">${cnt('present')+cnt('retard')}</td></tr><tr><td>Retards</td><td class="r num">${cnt('retard')} (${mine.reduce((a,p)=>a+p.minutes_retard,0)} min)</td></tr>
+    <tr><td>Absences justifiées</td><td class="r num">${cnt('abs_justifiee')}</td></tr><tr><td>Absences injustifiées</td><td class="r num">${cnt('abs_injustifiee')}</td></tr>
+    <tr><td>Heures supplémentaires</td><td class="r num">${mine.reduce((a,p)=>a+(+p.heures_sup||0),0)} h</td></tr>
+    <tr><td>Solde de congé annuel</td><td class="r num"><span class="pill ${sd.solde<0?'bad':'good'}">${sd.solde.toFixed(1)} j</span></td></tr></tbody></table></div>
+  </div>
+  ${staff()?`<div class="panel"><h2>Documents administratifs</h2><div id="docs" class="muted">Chargement…</div><div class="tools" style="margin-top:10px"><input type="text" id="dtype" placeholder="Type (contrat, CNI, certificat…)" style="width:240px"><input type="file" id="dfile" aria-label="Fichier à ajouter"><button class="btn" id="dadd">Ajouter</button></div></div>`:''}
+  <div class="panel"><h2>Historique disciplinaire</h2>${dis.length?`<table><tbody>${dis.map(d=>`<tr><td class="num">${fmtDate(d.jour)}</td><td>${DTYPES[d.type]}</td><td style="white-space:normal">${esc(d.motif)}</td><td class="r num">${d.retenue_montant>0?money(d.retenue_montant):''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aucune sanction</div>'}</div>
+  <div class="panel"><h2>Historique des congés</h2>${cg.length?`<table><tbody>${cg.map(l=>`<tr><td>${LTYPES[l.type]}</td><td class="num">${fmtDate(l.debut)} au ${fmtDate(l.fin)}</td><td class="r num">${l.jours} j</td><td><span class="pill ${LSTAT[l.statut][1]}">${LSTAT[l.statut][0]}</span></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aucun congé</div>'}</div>`;
+  $('#back').onclick=()=>{view='employes';render()};
+  if(staff()){
+    $('#edit').onclick=()=>empForm(e.id);
+    const drawDocs=async()=>{
+      const docs=await run(sb.from('rh_documents').select('*').eq('employe_id',e.id).order('created_at',{ascending:false}));
+      $('#docs').innerHTML=docs.length?`<table><tbody>${docs.map(d=>`<tr><td>${esc(d.type||'Document')}</td><td>${esc(d.nom)}</td><td class="num">${fmtDate(d.created_at.slice(0,10))}</td><td><button class="btn sm" data-open="${d.id}">Ouvrir</button> <button class="btn sm danger" data-rm="${d.id}">Supprimer</button></td></tr>`).join('')}</tbody></table>`:'Aucun document.';
+      document.querySelectorAll('[data-open]').forEach(b=>b.onclick=async()=>{const d=docs.find(x=>x.id===b.dataset.open);const {data,error}=await sb.storage.from('rh-documents').createSignedUrl(d.chemin,120);if(error)return toast('Erreur : '+error.message);window.open(data.signedUrl,'_blank')});
+      document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!b.dataset.s){b.dataset.s=1;b.textContent='Confirmer';return}const d=docs.find(x=>x.id===b.dataset.rm);await sb.storage.from('rh-documents').remove([d.chemin]);await run(sb.from('rh_documents').delete().eq('id',d.id));drawDocs()});
+    };
+    drawDocs();
+    $('#dadd').onclick=async()=>{
+      const f=$('#dfile').files[0];if(!f)return toast('Choisissez un fichier');
+      const path=e.id+'/'+Date.now()+'-'+f.name.replace(/[^\w.\-]+/g,'_');
+      const up=await sb.storage.from('rh-documents').upload(path,f);if(up.error)return toast('Erreur : '+up.error.message);
+      await run(sb.from('rh_documents').insert({employe_id:e.id,type:$('#dtype').value||null,nom:f.name,chemin:path}));
+      $('#dfile').value='';$('#dtype').value='';drawDocs();toast('Document ajouté');
+    };
+  }
+}
+
+/* ---------- Présence et pointage ---------- */
+function rPointage(v){
+  const t=tab.pointage||'jour';
+  const tabs=[['jour','Journée'],['mois','Historique mensuel']].concat(staff()?[['pointeuse','Pointeuse']]:[]);
+  v.innerHTML=head('Présence et pointage')+`<div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${t===k}">${l}</button>`).join('')}</div><div id="pt"></div>`;
+  v.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab.pointage=b.dataset.t;render()});
+  ({jour:pJour,mois:pMois,pointeuse:pPointeuse})[t]($('#pt'));
+}
+function derive(e,d,pm){
+  const p=pm[e.id+'|'+d];if(p)return {p};
+  const w=isWork(parse(d));
+  if(!w)return {k:'W',l:'Week-end'};
+  if(onLeave(e.id,d))return {k:'C',l:'Congé validé'};
+  if(d>todayIso())return {k:'',l:''};
+  return {k:'Q',l:'Non pointé'};
+}
+function pJour(el){
+  const pm=presMap(),emps=actifs().filter(e=>e.recrutement<=S.jour);
+  el.innerHTML=`<div class="tools" style="margin-bottom:12px"><label style="flex-direction:row;align-items:center;gap:8px" for="jd">Date<input type="date" id="jd" value="${S.jour}"></label><button class="btn" id="close">Marquer les non-pointés absents</button></div>
+  <div class="tablewrap"><table><thead><tr><th>Employé</th><th>Service</th><th>Arrivée</th><th>Départ</th><th>Statut</th><th class="r">Retard (min)</th><th class="r">H. sup.</th><th>Source</th><th></th></tr></thead><tbody>
+  ${emps.length?emps.map(e=>{const d=derive(e,S.jour,pm),p=d.p;return `<tr><td><strong>${esc(fullName(e))}</strong></td><td>${esc(svcName(e.service_id))}</td>
+   <td class="num">${p?hm(p.arrivee):''}</td><td class="num">${p?hm(p.depart):''}</td>
+   <td>${p?`<span class="pill ${ST[p.statut][1]}">${ST[p.statut][0]}</span>`:`<span class="pill mute">${d.l}</span>`}</td>
+   <td class="r num">${p&&p.minutes_retard?p.minutes_retard:''}</td><td class="r num">${p&&+p.heures_sup?p.heures_sup:''}</td>
+   <td class="muted">${p?(p.source==='pointeuse'?'Pointeuse':'Manuel'):''}</td><td><button class="btn sm" data-e="${e.id}">${p?'Corriger':'Saisir'}</button></td></tr>`}).join(''):'<tr><td colspan="9" class="empty">Aucun employé</td></tr>'}
+  </tbody></table></div><div class="muted" style="margin-top:8px;font-size:.9rem">Les pointages de la pointeuse remplissent arrivée, départ, retard et heures supplémentaires automatiquement. Week-end : vendredi et samedi.</div>`;
+  $('#jd').onchange=async e=>{if(e.target.value){S.jour=e.target.value;await setMois(S.jour.slice(0,7));rPointage($('#view'))}};
+  el.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>presForm(b.dataset.e,S.jour));
+  const c=$('#close');c.onclick=async()=>{
+    if(!c.dataset.s){c.dataset.s=1;c.textContent='Confirmer : absence injustifiée pour les non-pointés';return}
+    const rows=emps.filter(e=>derive(e,S.jour,pm).k==='Q').map(e=>({employe_id:e.id,jour:S.jour,statut:'abs_injustifiee',source:'manuel'}));
+    if(!rows.length){toast('Tout le monde a un statut');return render()}
+    await run(sb.from('rh_presences').upsert(rows,{onConflict:'employe_id,jour',ignoreDuplicates:true}));await loadMonth();render();toast(rows.length+' absence(s) enregistrée(s)');
+  };
+}
+function presForm(eid,d){
+  const p=S.pres.find(x=>x.employe_id===eid&&x.jour===d)||{statut:'present',minutes_retard:0,heures_sup:0};
+  formModal(fullName(empById(eid))+' · '+fmtDate(d),[
+   {n:'statut',l:'Statut',t:'select',o:Object.entries(ST).map(([k,x])=>[k,x[0]]),v:p.statut},
+   {n:'arrivee',l:'Heure d\'arrivée',t:'time',v:hm(p.arrivee)},{n:'depart',l:'Heure de départ',t:'time',v:hm(p.depart)},
+   {n:'minutes_retard',l:'Retard (minutes)',t:'number',min:0,v:p.minutes_retard},{n:'heures_sup',l:'Heures supplémentaires',t:'number',min:0,step:.5,v:p.heures_sup},
+   {n:'note',l:'Note ou justification',v:p.note,full:1}],async f=>{
+    nullify(f);f.minutes_retard=+f.minutes_retard||0;f.heures_sup=+f.heures_sup||0;
+    await run(sb.from('rh_presences').upsert({employe_id:eid,jour:d,...f,source:'manuel'},{onConflict:'employe_id,jour'}));
+    await loadMonth();closeModal();render();toast('Enregistré');
+  },p.id&&staff()?'<button type="button" class="btn danger" id="delP" style="margin-right:auto">Effacer</button>':'');
+  const x=$('#delP');if(x)x.onclick=async()=>{await run(sb.from('rh_presences').delete().eq('id',p.id));await loadMonth();closeModal();render()};
+}
+function pMois(el){
+  const days=monthDays(S.mois),pm=presMap(),emps=actifs();
+  el.innerHTML=`<div class="tools" style="margin-bottom:12px"><input type="month" id="mm" value="${S.mois}" aria-label="Mois"><button class="btn" id="csvm">Exporter en CSV</button></div>
+  <div class="tablewrap"><table id="matrix"><thead><tr><th>Employé</th>${days.map(d=>`<th>${+d.slice(8)}</th>`).join('')}<th>P</th><th>R</th><th>Abs.</th><th>H.sup</th></tr></thead><tbody>
+  ${emps.map(e=>{let P=0,R=0,A=0,H=0;const cells=days.map(d=>{const x=derive(e,d,pm);if(x.p){const s=x.p.statut;if(s==='present')P++;if(s==='retard'){P++;R++}if(s.startsWith('abs'))A++;H+=+x.p.heures_sup||0;return `<td><span class="cell ${ST[s][2]}" title="${ST[s][0]}">${ST[s][2]}</span></td>`}
+   return `<td>${x.k?`<span class="cell ${x.k}" title="${x.l}">${x.k==='W'?'·':x.k==='Q'?'?':x.k}</span>`:''}</td>`}).join('');
+   return `<tr><td>${esc(fullName(e))}</td>${cells}<td class="num">${P}</td><td class="num">${R}</td><td class="num">${A}</td><td class="num">${H}</td></tr>`}).join('')}
+  </tbody></table></div><div class="muted" style="margin-top:8px;font-size:.9rem">P présent · R retard · A absence injustifiée · J absence justifiée · C congé · Pm permission · ? non pointé · · week-end</div>`;
+  $('#mm').onchange=async e=>{await setMois(e.target.value);rPointage($('#view'))};
+  $('#csvm').onclick=()=>{
+    const rows=[['Employé','Service'].concat(days.map(d=>d.slice(8))).concat(['Présents','Retards','Absences','H sup'])];
+    emps.forEach(e=>{let P=0,R=0,A=0,H=0;const c=days.map(d=>{const x=derive(e,d,pm);if(x.p){const s=x.p.statut;if(s==='present')P++;if(s==='retard'){P++;R++}if(s.startsWith('abs'))A++;H+=+x.p.heures_sup||0;return ST[s][2]}return x.k==='W'?'':x.k==='Q'?'?':x.k});rows.push([fullName(e),svcName(e.service_id)].concat(c).concat([P,R,A,H]))});
+    download('presences-'+S.mois+'.csv','﻿'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\n'),'text/csv');
+  };
+}
+
+/* Pointeuse ZKTeco */
+const FN_URL=SUPABASE_URL+'/functions/v1/zk-ingest';
+async function pPointeuse(el){
+  let token='';if(admin()){const {data}=await sb.from('rh_secrets').select('ingest_token').eq('id',1).maybeSingle();token=data?data.ingest_token:''}
+  const raw=await run(sb.from('rh_pointages_bruts').select('*').order('horodatage',{ascending:false}).limit(40));
+  const pins=new Set(S.emps.map(e=>e.pin_pointeuse).filter(Boolean));
+  const inconnus=[...new Set(raw.filter(r=>!pins.has(r.pin)).map(r=>r.pin))];
+  el.innerHTML=`
+  <div class="panel"><h2>Appareils</h2>
+   <div class="tablewrap" style="margin-bottom:10px"><table><thead><tr><th>Nom</th><th>Modèle</th><th>N° de série</th><th>Dernier envoi</th><th></th></tr></thead><tbody>
+   ${S.appareils.length?S.appareils.map(a=>`<tr><td>${esc(a.nom)}</td><td>${esc(a.modele||'')}</td><td class="mono">${esc(a.sn)}</td><td class="num">${a.dernier_contact?new Date(a.dernier_contact).toLocaleString('fr-FR'):'<span class="pill warn">jamais</span>'}</td><td><button class="btn sm danger" data-rmd="${a.id}">Retirer</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Aucun appareil. Il apparaît tout seul dès que le relais envoie un premier pointage, ou ajoutez-le ici.</td></tr>'}
+   </tbody></table></div><button class="btn" id="addApp">Ajouter un appareil</button></div>
+  <div class="panel"><h2>Relais vers la pointeuse (recommandé)</h2>
+   <p class="muted" style="margin-top:0">Un petit programme Python sur un PC de l'atelier, allumé et branché au même réseau que les pointeuses, lit les pointages (WL10, K50 et autres ZKTeco) et les envoie ici toutes les 5 minutes.</p>
+   ${admin()?`<div class="tools"><button class="btn primary" id="dlRelay">Télécharger relais_pointeuse.py</button></div>
+   <p class="muted" style="font-size:.9rem">Le fichier contient déjà l'adresse du site et votre clé secrète. Ne le partagez pas. Dans le fichier, remplacez les adresses IP des appareils (menu de la pointeuse : Comm. > Ethernet).</p>`:'<p class="muted">Seul l\'administrateur peut télécharger le relais.</p>'}</div>
+  <div class="panel"><h2>Importer un fichier de pointages</h2>
+   <p class="muted" style="margin-top:0">Exportez les pointages de la pointeuse sur clé USB (fichier .dat ou .csv avec numéro d'utilisateur et date-heure), puis importez-le ici.</p>
+   <div class="tools"><select id="impApp" aria-label="Appareil">${S.appareils.map(a=>`<option value="${esc(a.sn)}">${esc(a.nom)}</option>`).join('')}<option value="IMPORT">Autre / inconnu</option></select><input type="file" id="impFile" accept=".dat,.csv,.txt"><button class="btn primary" id="impGo">Importer</button></div><div id="impRes" class="muted" style="margin-top:8px"></div></div>
+  ${inconnus.length?`<div class="note">Numéros de pointeuse sans employé correspondant : <strong>${inconnus.map(esc).join(', ')}</strong>. Renseignez « N° sur la pointeuse » dans la fiche employé : les anciens pointages seront repris au prochain envoi.</div>`:''}
+  <div class="panel"><h2>Derniers pointages reçus</h2>${raw.length?`<div class="tablewrap"><table><thead><tr><th>Date et heure</th><th>N°</th><th>Employé</th><th>Appareil</th></tr></thead><tbody>${raw.map(r=>{const e=S.emps.find(x=>x.pin_pointeuse===r.pin);return `<tr><td class="num">${r.horodatage.replace('T',' ')}</td><td>${esc(r.pin)}</td><td>${e?esc(fullName(e)):'<span class="pill warn">inconnu</span>'}</td><td class="mono">${esc(r.sn||'')}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Aucun pointage reçu</div>'}</div>`;
+  $('#addApp').onclick=()=>formModal('Nouvel appareil',[{n:'nom',l:'Nom (ex. K50 atelier)',req:1},{n:'modele',l:'Modèle'},{n:'sn',l:'N° de série (menu Infos système)',req:1},{n:'service_id',l:'Service',t:'select',o:svcOpts(false)}],async f=>{nullify(f);f.service_id=f.service_id?+f.service_id:null;await run(sb.from('rh_appareils').insert(f));await loadAll();closeModal();render()});
+  el.querySelectorAll('[data-rmd]').forEach(b=>b.onclick=async()=>{if(!b.dataset.s){b.dataset.s=1;b.textContent='Confirmer';return}await run(sb.from('rh_appareils').delete().eq('id',b.dataset.rmd));await loadAll();render()});
+  const dl=$('#dlRelay');if(dl)dl.onclick=()=>download('relais_pointeuse.py',relayScript(token),'text/x-python');
+  $('#impGo').onclick=async()=>{
+    const f=$('#impFile').files[0];if(!f)return toast('Choisissez un fichier');
+    const sn=$('#impApp').value,rows=[];
+    (await f.text()).split(/\r?\n/).forEach(l=>{const m=l.match(/^\s*"?(\w+)"?[\t,;\s]+"?(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2})?)/);if(m)rows.push({sn,pin:m[1],horodatage:m[2]+' '+m[3]})});
+    if(!rows.length){$('#impRes').textContent='Aucune ligne reconnue. Format attendu : numéro, puis date et heure (AAAA-MM-JJ HH:MM:SS).';return}
+    $('#impRes').textContent='Import en cours…';
+    for(let i=0;i<rows.length;i+=300)await run(sb.from('rh_pointages_bruts').upsert(rows.slice(i,i+300),{onConflict:'sn,pin,horodatage',ignoreDuplicates:true}));
+    await loadMonth();$('#impRes').textContent=rows.length+' ligne(s) lue(s). Les doublons sont ignorés.';toast('Import terminé');
+  };
+}
+function relayScript(token){return `# Relais pointeuse ZKTeco -> DJEBS RH
+# Prérequis : Python 3 et la bibliothèque pyzk  ->  pip install pyzk
+# Lancez :  python relais_pointeuse.py   (laissez la fenêtre ouverte, ou créez une tâche planifiée au démarrage)
+import json, os, time, urllib.request
+from zk import ZK
+
+URL = "${FN_URL}"
+TOKEN = "${token}"
+INTERVALLE = 300  # secondes entre deux lectures
+
+# Une ligne par pointeuse. Adresse IP : menu Comm. > Ethernet de l'appareil.
+APPAREILS = [
+    {"nom": "K50 atelier", "modele": "K50",  "ip": "192.168.1.201", "port": 4370, "mdp": 0},
+    {"nom": "WL10 entrée", "modele": "WL10", "ip": "192.168.1.202", "port": 4370, "mdp": 0},
+]
+ETAT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "relais_etat.json")
+
+def charger():
+    try:
+        with open(ETAT) as f: return json.load(f)
+    except Exception: return {}
+
+def sauver(e):
+    with open(ETAT, "w") as f: json.dump(e, f)
+
+def envoyer(sn, app, punches):
+    corps = json.dumps({"sn": sn, "nom": app["nom"], "modele": app["modele"], "punches": punches}).encode()
+    req = urllib.request.Request(URL, data=corps, headers={"Content-Type": "application/json", "x-ingest-token": TOKEN})
+    with urllib.request.urlopen(req, timeout=60) as r: return json.loads(r.read())
+
+def cycle():
+    etat = charger()
+    for app in APPAREILS:
+        try:
+            zk = ZK(app["ip"], port=app["port"], timeout=15, password=app.get("mdp", 0), force_udp=False, ommit_ping=True)
+            conn = zk.connect()
+            try:
+                sn = conn.get_serialnumber()
+                att = conn.get_attendance()
+            finally:
+                conn.disconnect()
+            dernier = etat.get(sn, "")
+            neufs = [{"pin": str(a.user_id), "time": a.timestamp.strftime("%Y-%m-%d %H:%M:%S"), "status": str(a.punch), "verify": str(a.status)}
+                     for a in att if a.timestamp.strftime("%Y-%m-%d %H:%M:%S") > dernier]
+            if neufs:
+                for i in range(0, len(neufs), 500):
+                    envoyer(sn, app, neufs[i:i+500])
+                etat[sn] = max(p["time"] for p in neufs)
+                sauver(etat)
+            print(time.strftime("%H:%M:%S"), app["nom"], "->", len(neufs), "nouveau(x) pointage(s)")
+        except Exception as e:
+            print(time.strftime("%H:%M:%S"), app["nom"], "erreur :", e)
+
+if __name__ == "__main__":
+    while True:
+        cycle()
+        time.sleep(INTERVALLE)
+`}
+
+/* ---------- Congés ---------- */
+function rConges(v){
+  const fs=tab.cfs||'';
+  const list=S.conges.filter(l=>!fs||l.statut===fs);
+  v.innerHTML=head('Congés et permissions',`<select id="cf" aria-label="Statut"><option value="">Toutes les demandes</option><option value="attente" ${fs==='attente'?'selected':''}>En attente</option><option value="valide" ${fs==='valide'?'selected':''}>Validées</option><option value="refuse" ${fs==='refuse'?'selected':''}>Refusées</option></select><button class="btn primary" id="addL">Nouvelle demande</button>`)+`
+  <div class="tablewrap" style="margin-bottom:18px"><table><thead><tr><th>Employé</th><th>Type</th><th>Du</th><th>Au</th><th class="r">Jours ouvrés</th><th>Motif</th><th>Statut</th><th></th></tr></thead><tbody>
+  ${list.length?list.map(l=>`<tr><td><strong>${esc(fullName(empById(l.employe_id)))}</strong></td><td>${LTYPES[l.type]}</td><td class="num">${fmtDate(l.debut)}</td><td class="num">${fmtDate(l.fin)}</td><td class="r num">${l.jours}</td><td style="white-space:normal;min-width:140px">${esc(l.motif)}</td><td><span class="pill ${LSTAT[l.statut][1]}">${LSTAT[l.statut][0]}</span></td>
+  <td>${staff()?(l.statut==='attente'?`<button class="btn sm" data-ok="${l.id}">Valider</button> <button class="btn sm danger" data-no="${l.id}">Refuser</button>`:`<button class="btn sm danger" data-del="${l.id}">Supprimer</button>`):''}</td></tr>`).join(''):'<tr><td colspan="8" class="empty">Aucune demande</td></tr>'}
+  </tbody></table></div>
+  <div class="panel"><h2>Soldes de congé annuel</h2><div class="tablewrap"><table><thead><tr><th>Employé</th><th class="r">Acquis</th><th class="r">Pris</th><th class="r">Solde</th></tr></thead><tbody>
+  ${actifs().map(e=>{const s=soldeConge(e);return `<tr><td>${esc(fullName(e))}</td><td class="r num">${s.acquis.toFixed(1)}</td><td class="r num">${s.pris}</td><td class="r num"><span class="pill ${s.solde<0?'bad':'good'}">${s.solde.toFixed(1)} j</span></td></tr>`}).join('')}
+  </tbody></table></div><div class="muted" style="margin-top:8px;font-size:.9rem">Acquisition : ${S.params.conge_par_mois} jours par mois depuis le recrutement.</div></div>`;
+  $('#cf').onchange=e=>{tab.cfs=e.target.value;render()};
+  $('#addL').onclick=()=>{
+    const t=todayIso();
+    formModal('Nouvelle demande',[{n:'employe_id',l:'Employé',t:'select',o:empOpts(),full:1},{n:'type',l:'Type',t:'select',o:Object.entries(LTYPES),full:1},{n:'debut',l:'Du',t:'date',v:t,req:1},{n:'fin',l:'Au',t:'date',v:t,req:1},{n:'motif',l:'Motif',t:'textarea',full:1}],async f=>{
+      if(f.fin<f.debut){toast('La date de fin précède le début');throw 0}
+      nullify(f);f.jours=workdays(f.debut,f.fin);
+      await run(sb.from('rh_conges').insert(f));await loadAll();closeModal();render();toast('Demande enregistrée');
+    });
+  };
+  const decide=async(id,statut)=>{const u=(await sb.auth.getUser()).data.user;await run(sb.from('rh_conges').update({statut,decide_par:u.id,decide_le:new Date().toISOString()}).eq('id',id));await loadAll();render()};
+  v.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>decide(b.dataset.ok,'valide'));
+  v.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>decide(b.dataset.no,'refuse'));
+  v.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!b.dataset.s){b.dataset.s=1;b.textContent='Confirmer';return}await run(sb.from('rh_conges').delete().eq('id',b.dataset.del));await loadAll();render()});
+}
+
+/* ---------- Salaires ---------- */
+function rSalaires(v){
+  const emps=actifs();
+  v.innerHTML=head('Gestion des salaires',`<input type="month" id="sm" value="${S.mois}" aria-label="Mois de paie"><button class="btn" id="csvp">Exporter en CSV</button><button class="btn" id="prp">Imprimer l'état</button>`)+
+  `<div class="note noprint">Calcul indicatif : retenue CNAS ${S.params.cnas_pct} % du brut, heures supplémentaires à ${S.params.hs_mult*100} %, ${S.params.jours_mois} jours par mois. L'IRG n'est pas calculé. Faites valider l'état par votre comptable avant tout paiement.</div>
+  <h2 style="display:none" class="printonly">État mensuel de la paie, ${fmtMonth(S.mois)}</h2>
+  <div class="tablewrap"><table><thead><tr><th>Employé</th><th class="r">Base</th><th class="r">Transport</th><th class="r">Panier</th><th class="r">Rendement</th><th class="r">H. sup.</th><th class="r">Abs. inj.</th><th class="r">Retards</th><th class="r">Brut</th><th class="r">CNAS</th><th class="r">Sanctions</th><th class="r">Avance</th><th class="r">Net à payer</th><th class="noprint"></th></tr></thead><tbody>
+  ${emps.map(e=>{const p=calcPaie(e);return `<tr><td><strong>${esc(fullName(e))}</strong><div class="muted" style="font-size:.8rem">${esc(svcName(e.service_id))}</div></td>
+  <td class="r num">${money(p.base)}</td><td class="r num">${money(p.trans)}</td><td class="r num">${money(p.panier)}</td>
+  <td class="r"><input type="number" min="0" data-f="prime_rendement" data-id="${e.id}" value="${p.rend}" aria-label="Prime de rendement de ${esc(fullName(e))}"></td>
+  <td class="r num">${money(p.gainHS)}</td><td class="r num">${p.retAbs?'−'+money(p.retAbs):'0 DA'}</td><td class="r num">${p.retRet?'−'+money(p.retRet):'0 DA'}</td>
+  <td class="r num">${money(p.brut)}</td><td class="r num">−${money(p.cnas)}</td><td class="r num">${p.retDisc?'−'+money(p.retDisc):'0 DA'}</td>
+  <td class="r"><input type="number" min="0" data-f="avance" data-id="${e.id}" value="${p.avance}" aria-label="Avance de ${esc(fullName(e))}"></td>
+  <td class="r num"><strong>${money(p.net)}</strong></td><td class="noprint"><button class="btn sm" data-slip="${e.id}">Fiche</button></td></tr>`}).join('')||'<tr><td colspan="14" class="empty">Aucun employé actif</td></tr>'}
+  </tbody><tfoot><tr><td>Total</td>${(()=>{const T=emps.map(e=>calcPaie(e));const s=k=>T.reduce((a,x)=>a+x[k],0);return `<td class="r num">${money(s('base'))}</td><td class="r num">${money(s('trans'))}</td><td class="r num">${money(s('panier'))}</td><td class="r num">${money(s('rend'))}</td><td class="r num">${money(s('gainHS'))}</td><td class="r num">−${money(s('retAbs'))}</td><td class="r num">−${money(s('retRet'))}</td><td class="r num">${money(s('brut'))}</td><td class="r num">−${money(s('cnas'))}</td><td class="r num">−${money(s('retDisc'))}</td><td class="r num">${money(s('avance'))}</td><td class="r num">${money(s('net'))}</td>`})()}<td class="noprint"></td></tr></tfoot></table></div>`;
+  $('#sm').onchange=async e=>{await setMois(e.target.value);render()};
+  v.querySelectorAll('[data-f]').forEach(i=>i.onchange=async()=>{
+    const cur=S.saisies.find(x=>x.employe_id===i.dataset.id)||{prime_rendement:0,avance:0};
+    const row={employe_id:i.dataset.id,mois:S.mois,prime_rendement:cur.prime_rendement,avance:cur.avance,[i.dataset.f]:Math.max(0,+i.value||0)};
+    await run(sb.from('rh_paie_saisies').upsert(row,{onConflict:'employe_id,mois'}));await loadMonth();render();
+  });
+  v.querySelectorAll('[data-slip]').forEach(b=>b.onclick=()=>slip(b.dataset.slip));
+  $('#prp').onclick=()=>{document.querySelector('.printonly').style.display='block';window.print();document.querySelector('.printonly').style.display='none'};
+  $('#csvp').onclick=()=>{
+    const rows=[['Employé','Service','Base','Transport','Panier','Rendement','Heures sup','Retenue absences','Retenue retards','Brut','CNAS','Sanctions','Avance','Net']];
+    emps.forEach(e=>{const p=calcPaie(e);rows.push([fullName(e),svcName(e.service_id),p.base,p.trans,p.panier,p.rend,p.gainHS,p.retAbs,p.retRet,p.brut,p.cnas,p.retDisc,p.avance,p.net].map(x=>typeof x==='number'?Math.round(x):x))});
+    download('paie-'+S.mois+'.csv','﻿'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\n'),'text/csv');
+  };
+}
+function slip(id){
+  const e=empById(id),p=calcPaie(e),P=S.params;
+  const row=(a,b,neg)=>`<tr><td>${a}</td><td class="r num">${neg?'−':''}${money(b)}</td></tr>`;
+  openModal(`<div class="slip"><h2>Fiche de paie, ${fmtMonth(S.mois)}</h2>
+  <p><strong>${esc(P.societe)}</strong>${P.adresse?'<br>'+esc(P.adresse):''}${P.nif?'<br>NIF : '+esc(P.nif):''}${P.cnas_num?' · N° employeur CNAS : '+esc(P.cnas_num):''}</p>
+  <p>${esc(fullName(e))} · ${esc(e.matricule)}<br>${esc(e.fonction||'')}, ${esc(svcName(e.service_id))} · ${e.contrat} · recruté le ${fmtDate(e.recrutement)}</p>
+  <table><tbody>${row('Salaire de base',p.base)}${p.trans?row('Prime de transport',p.trans):''}${p.panier?row('Prime de panier',p.panier):''}${p.rend?row('Prime de rendement',p.rend):''}
+  ${p.gainHS?row('Heures supplémentaires ('+p.hs+' h)',p.gainHS):''}${p.retAbs?row('Retenue absences injustifiées ('+p.absInj+' j)',p.retAbs,1):''}${p.retRet?row('Retenue retards ('+p.minRet+' min)',p.retRet,1):''}
+  <tr><td><strong>Salaire brut</strong></td><td class="r num"><strong>${money(p.brut)}</strong></td></tr>${row('Retenue CNAS ('+P.cnas_pct+' %)',p.cnas,1)}${p.retDisc?row('Retenues disciplinaires',p.retDisc,1):''}${p.avance?row('Avance sur salaire',p.avance,1):''}
+  <tr><td><strong>Net à payer</strong></td><td class="r num"><strong>${money(p.net)}</strong></td></tr></tbody></table>
+  <div class="actions noprint"><button class="btn" id="prs">Imprimer</button><button class="btn primary" id="cl">Fermer</button></div></div>`);
+  $('#cl').onclick=closeModal;
+  $('#prs').onclick=()=>{document.body.classList.add('print-slip');window.print();document.body.classList.remove('print-slip')};
+}
+
+/* ---------- Discipline ---------- */
+function rDiscipline(v){
+  const fe=tab.dfe||'';const list=S.disc.filter(d=>!fe||d.employe_id===fe);
+  v.innerHTML=head('Gestion disciplinaire',`<select id="df" aria-label="Employé"><option value="">Tous les employés</option>${S.emps.map(e=>`<option value="${e.id}" ${fe===e.id?'selected':''}>${esc(fullName(e))}</option>`).join('')}</select><button class="btn primary" id="addD">Nouveau dossier</button>`)+
+  `<div class="tablewrap"><table><thead><tr><th>Date</th><th>Employé</th><th>Type</th><th>Motif</th><th class="r">Retenue</th><th></th></tr></thead><tbody>
+  ${list.length?list.map(d=>`<tr><td class="num">${fmtDate(d.jour)}</td><td><strong>${esc(fullName(empById(d.employe_id)))}</strong></td><td><span class="pill ${d.type==='avertissement'?'warn':'bad'}">${DTYPES[d.type]}</span></td><td style="white-space:normal;min-width:200px">${esc(d.motif)}${d.rapport?`<div class="muted" style="font-size:.85rem">${esc(d.rapport)}</div>`:''}</td><td class="r num">${d.retenue_montant>0?money(d.retenue_montant):''}</td><td>${staff()?`<button class="btn sm" data-ed="${d.id}">Modifier</button>`:''}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">Aucun dossier disciplinaire</td></tr>'}
+  </tbody></table></div>`;
+  $('#df').onchange=e=>{tab.dfe=e.target.value;render()};
+  const form=(d)=>formModal(d?'Modifier le dossier':'Nouveau dossier',[
+    {n:'employe_id',l:'Employé',t:'select',o:S.emps.map(e=>[e.id,fullName(e)]),v:d?d.employe_id:fe||undefined,full:1},{n:'jour',l:'Date',t:'date',v:d?d.jour:todayIso(),req:1},{n:'type',l:'Type',t:'select',o:Object.entries(DTYPES),v:d?d.type:'avertissement'},
+    {n:'motif',l:'Motif',v:d?d.motif:'',full:1,req:1},{n:'rapport',l:'Rapport disciplinaire',t:'textarea',v:d?d.rapport:'',full:1}]
+    .concat(staff()?[{n:'retenue_montant',l:'Retenue sur salaire (DA)',t:'number',min:0,v:d?d.retenue_montant:0,full:1}]:[]),async f=>{
+      nullify(f);f.retenue_montant=+f.retenue_montant||0;
+      await run(d?sb.from('rh_discipline').update(f).eq('id',d.id):sb.from('rh_discipline').insert(f));
+      await loadAll();closeModal();render();toast('Dossier enregistré');
+    },d?'<button type="button" class="btn danger" id="delD" style="margin-right:auto">Supprimer</button>':'');
+  $('#addD').onclick=()=>form();
+  v.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{form(S.disc.find(x=>x.id===b.dataset.ed));const x=$('#delD');if(x)x.onclick=async()=>{if(!x.dataset.s){x.dataset.s=1;x.textContent='Confirmer';return}await run(sb.from('rh_discipline').delete().eq('id',b.dataset.ed));await loadAll();closeModal();render()}});
+}
+
+/* ---------- Services ---------- */
+function rServices(v){
+  const rows=S.services.map(s=>({s,n:actifs().filter(e=>e.service_id===s.id).length,tot:S.emps.filter(e=>e.service_id===s.id).length}));
+  v.innerHTML=head('Services',staff()?'<button class="btn primary" id="addS">Ajouter un service</button>':'')+`<div class="tablewrap"><table><thead><tr><th>Service</th><th class="r">Effectif actif</th><th>Employés</th><th></th></tr></thead><tbody>
+  ${rows.map(({s,n})=>`<tr><td><strong>${esc(s.nom)}</strong></td><td class="r num">${n}</td><td style="white-space:normal">${actifs().filter(e=>e.service_id===s.id).map(e=>esc(fullName(e))).join(', ')||'<span class="muted">—</span>'}</td><td>${staff()?`<button class="btn sm" data-rn="${s.id}">Renommer</button> <button class="btn sm danger" data-dl="${s.id}">Supprimer</button>`:''}</td></tr>`).join('')}
+  </tbody></table></div>`;
+  const a=$('#addS');if(a)a.onclick=()=>formModal('Nouveau service',[{n:'nom',l:'Nom du service',req:1,full:1}],async f=>{await run(sb.from('rh_services').insert(f));await loadAll();closeModal();render()});
+  v.querySelectorAll('[data-rn]').forEach(b=>b.onclick=()=>{const s=S.services.find(x=>x.id==b.dataset.rn);formModal('Renommer',[{n:'nom',l:'Nom du service',v:s.nom,req:1,full:1}],async f=>{await run(sb.from('rh_services').update(f).eq('id',s.id));await loadAll();closeModal();render()})});
+  v.querySelectorAll('[data-dl]').forEach(b=>b.onclick=async()=>{const r=rows.find(x=>x.s.id==b.dataset.dl);if(r.tot){toast('Ce service a encore des employés. Déplacez-les d\'abord.');return}if(!b.dataset.s){b.dataset.s=1;b.textContent='Confirmer';return}await run(sb.from('rh_services').delete().eq('id',r.s.id));await loadAll();render()});
+}
+
+/* ---------- Paramètres (administrateur) ---------- */
+async function rParametres(v){
+  const P=S.params;
+  const users=await run(sb.from('rh_profils').select('*').order('created_at'));
+  v.innerHTML=head('Paramètres')+`
+  <form id="pf" class="panel"><h2>Société et règles de calcul</h2><div class="form">
+   <label for="p1">Raison sociale<input id="p1" name="societe" type="text" value="${esc(P.societe)}"></label><label for="p2">Adresse<input id="p2" name="adresse" type="text" value="${esc(P.adresse)}"></label>
+   <label for="p3">NIF<input id="p3" name="nif" type="text" value="${esc(P.nif)}"></label><label for="p4">N° employeur CNAS<input id="p4" name="cnas_num" type="text" value="${esc(P.cnas_num)}"></label>
+   <label for="p5">Heure de début de travail<input id="p5" name="heure_debut" type="time" value="${hm(P.heure_debut)}"></label><label for="p6">Heure de fin de travail<input id="p6" name="heure_fin" type="time" value="${hm(P.heure_fin)}"></label>
+   <label for="p7">Tolérance de retard (minutes)<input id="p7" name="tolerance_min" type="number" min="0" value="${P.tolerance_min}"></label><label for="p8">Heures par jour<input id="p8" name="heures_jour" type="number" min="1" step="0.5" value="${P.heures_jour}"></label>
+   <label for="p9">Jours de base par mois<input id="p9" name="jours_mois" type="number" min="1" value="${P.jours_mois}"></label><label for="p10">Majoration heures sup. (×)<input id="p10" name="hs_mult" type="number" step="0.05" value="${P.hs_mult}"></label>
+   <label for="p11">Retenue CNAS employé (%)<input id="p11" name="cnas_pct" type="number" step="0.1" value="${P.cnas_pct}"></label><label for="p12">Congé acquis par mois (jours)<input id="p12" name="conge_par_mois" type="number" step="0.5" value="${P.conge_par_mois}"></label>
+   <div class="actions full"><button class="btn primary" type="submit">Enregistrer</button></div></div>
+   <div class="muted" style="font-size:.9rem">Les heures de début et de fin servent à calculer retards et heures supplémentaires à partir de la pointeuse, pour les prochains pointages reçus.</div></form>
+  <div class="panel"><h2>Utilisateurs</h2><p class="muted" style="margin-top:0">Chaque personne crée son compte depuis la page de connexion. Donnez-lui ensuite un rôle ici. Un responsable de service ne voit que les employés de son service et jamais les salaires.</p>
+   <div class="tablewrap"><table><thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Service</th></tr></thead><tbody>
+   ${users.map(u=>`<tr><td>${esc(u.nom)}</td><td>${esc(u.email)}</td><td><select data-ur="${u.user_id}" aria-label="Rôle de ${esc(u.nom)}" ${u.user_id===S.profil.user_id?'disabled':''}>${Object.entries(ROLES).map(([k,l])=>`<option value="${k}" ${u.role===k?'selected':''}>${l}</option>`).join('')}</select></td><td><select data-us="${u.user_id}" aria-label="Service de ${esc(u.nom)}">${svcOpts(false).map(([k,l])=>`<option value="${k}" ${String(u.service_id||'')===String(k)?'selected':''}>${esc(l)}</option>`).join('')}</select></td></tr>`).join('')}
+   </tbody></table></div></div>`;
+  $('#pf').onsubmit=async ev=>{ev.preventDefault();const f=Object.fromEntries(new FormData(ev.target));['tolerance_min','heures_jour','jours_mois','hs_mult','cnas_pct','conge_par_mois'].forEach(k=>f[k]=+f[k]);nullify(f);
+    if(!f.jours_mois||!f.heures_jour){toast('Jours et heures par jour doivent être supérieurs à 0');return}
+    await run(sb.from('rh_params').update(f).eq('id',1));await loadAll();toast('Paramètres enregistrés')};
+  v.querySelectorAll('[data-ur]').forEach(s=>s.onchange=async()=>{await run(sb.from('rh_profils').update({role:s.value}).eq('user_id',s.dataset.ur));toast('Rôle mis à jour')});
+  v.querySelectorAll('[data-us]').forEach(s=>s.onchange=async()=>{await run(sb.from('rh_profils').update({service_id:s.value?+s.value:null}).eq('user_id',s.dataset.us));toast('Service mis à jour')});
+}
+
+start();
+</script>
+</body>
+</html>
